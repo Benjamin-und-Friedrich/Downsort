@@ -72,8 +72,6 @@ def alle_monitore() -> list[dict]:
     if vb <= 0 or vh <= 0:
         return []
 
-    # Den virtuellen Bildschirm abtasten. Alle 40 Pixel reichen, um
-    # jeden Monitor zu treffen - auch einen schmalen Streifen.
     gefunden: dict[int, dict] = {}
     schritt = 40
     y = vy
@@ -148,14 +146,12 @@ def start_auf_zweiten_monitor(b_breite: int, b_hoehe: int) -> tuple[int, int]:
     if platz == (0, 0):
         return (0, 0)
     x, y = platz
-    # Fenstergroesse noch einmal pruefen - ein Monitor, der zu klein
-    # ist, ist schlimmer als gar keiner.
     if not passt_auf_zweiten(b_breite, b_hoehe):
         return (0, 0)
     return (x, y)
 
 
-if __name__ == "__main__":          # manuell pruefen: python monitors.py
+if __name__ == "__main__":
     bildschirme = alle_monitore()
     print(f"{len(bildschirme)} Monitor(e)")
     for i, m in enumerate(bildschirme, 1):

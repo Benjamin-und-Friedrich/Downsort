@@ -14,17 +14,12 @@ import sys
 import time
 from dataclasses import dataclass, field
 
-# Der Kern darf von hier aus importiert werden, muss aber nicht: dieses
-# Modul laesst sich auch ohne Scrinium aufrufen.
 _HIER = os.path.dirname(os.path.abspath(__file__))
 _WURZEL = os.path.dirname(os.path.dirname(_HIER))
 if _WURZEL not in sys.path:
     sys.path.insert(0, _WURZEL)
 
 
-# ---------------------------------------------------------------------------
-# Kategorien: welche Endung gehoert wohin
-# ---------------------------------------------------------------------------
 @dataclass(frozen=True)
 class Category:
     name: str
@@ -60,15 +55,10 @@ for _kat in CATEGORIES:
     for _endung in _kat.endungen:
         EXT_TO_CATEGORY.setdefault(_endung, _kat)
 
-# Dateien, die nie angefasst werden: noch nicht fertig geladene oder
-# gerade in Benutzung.
 INCOMPLETE = (".crdownload", ".part", ".partial", ".tmp", ".download", ".opdownload")
 PROTECTED = ("desktop.ini", "thumbs.db", ".ds_store")
 
 
-# ---------------------------------------------------------------------------
-# Ein Plan: was wuerde passieren
-# ---------------------------------------------------------------------------
 @dataclass
 class FilePlan:
     quelle: str
@@ -81,8 +71,8 @@ class FilePlan:
 @dataclass
 class Plan:
     folder: str
-    dateien: list = field(default_factory=list)     # FilePlan
-    skipped: list = field(default_factory=list)  # (name, grund)
+    dateien: list = field(default_factory=list)
+    skipped: list = field(default_factory=list)
 
     @property
     def anzahl(self) -> int:
@@ -97,13 +87,10 @@ class Plan:
 class Run:
     run_id: str
     wann: float
-    moved: list = field(default_factory=list)   # (quelle, ziel)
+    moved: list = field(default_factory=list)
     fehler: str = ""
 
 
-# ---------------------------------------------------------------------------
-# Settings (kommen vom Scrinium-Rahmen, sonst Standard)
-# ---------------------------------------------------------------------------
 def settings():
     """Die aktuellen Settings - aus dem Rahmen oder als Standard."""
     try:
@@ -118,9 +105,6 @@ def settings():
         return _Standard()
 
 
-# ---------------------------------------------------------------------------
-# Die Entscheidung: welche Datei kommt wohin
-# ---------------------------------------------------------------------------
 def category_for(filename: str):
     """Gibt die Kategorie zurueck, oder None wenn unbekannt."""
     if filename.lower() in PROTECTED:
@@ -128,7 +112,6 @@ def category_for(filename: str):
     endung = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
     if endung:
         return EXT_TO_CATEGORY.get(endung)
-    # Screenshot ohne brauchbare Endung?
     if "screenshot" in filename.lower() or "bildschirmfoto" in filename.lower():
         return CATEGORIES[0]
     return None
@@ -161,9 +144,6 @@ def check_folder(folder: str) -> tuple:
     return True, ""
 
 
-# ---------------------------------------------------------------------------
-# PLANEN - veraendert NICHTS
-# ---------------------------------------------------------------------------
 def plan_folder(folder: str, cfg=None) -> Plan | None:
     """Sagt voraus, was passieren wuerde. Bewegt keine Datei.
 
@@ -209,8 +189,6 @@ def plan_folder(folder: str, cfg=None) -> Plan | None:
         if os.path.exists(ziel):
             ziel, renamed = _free_name(ziel)
 
-        # Zwei Dateien mit gleichem Namen in einem Run: das zweite
-        # bekommt einen anderen Zielnamen.
         key = os.path.normcase(os.path.abspath(ziel))
         if key in belegt:
             ziel, renamed = _free_name(ziel, _zaehler=2)
@@ -241,9 +219,6 @@ def _free_name(path: str, _zaehler: int = 1) -> tuple:
     return f"{stamm}_{i:02d}{endung}", True
 
 
-# ---------------------------------------------------------------------------
-# ANWENDEN - jetzt wird wirklich moved
-# ---------------------------------------------------------------------------
 def apply_plan(plan: Plan) -> Run:
     """Führt den Plan aus."""
     lauf = Run(run_id=_run_id(), wann=time.time())
@@ -257,7 +232,6 @@ def apply_plan(plan: Plan) -> Run:
             os.replace(datei.quelle, datei.ziel)
             lauf.moved.append((datei.quelle, datei.ziel))
         except Exception as exc:
-            # Ein Fehler stoppt nichts - die anderen Dateien gehen weiter.
             lauf.fehler = str(exc)
 
     _lauf_speichern(lauf)
@@ -268,9 +242,6 @@ def _run_id() -> str:
     return time.strftime("%Y%m%d-%H%M%S")
 
 
-# ---------------------------------------------------------------------------
-# Verlauf / Rueckgaengig
-# ---------------------------------------------------------------------------
 def _history_file() -> str:
     from scrinium import settings as rahmen
     folder = rahmen.config_dir()
@@ -358,7 +329,6 @@ def undo_run(run_id: str) -> tuple:
             except Exception as exc:
                 fehler.append(f"{os.path.basename(ziel)}: {exc}")
 
-        # Leere Ordner wegraeumen, aber nur die, die wir selbst angelegt haben
         for folder in ordner_zum_aufraeumen:
             try:
                 if os.path.isdir(folder) and not os.listdir(folder):

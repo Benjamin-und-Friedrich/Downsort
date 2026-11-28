@@ -8,12 +8,10 @@ from __future__ import annotations
 
 STRINGS: dict[str, dict[str, str]] = {
     "de": {
-        # tabs
         "tab.sort": "Sortieren",
         "tab.rules": "Regeln",
         "tab.history": "Verlauf",
         "tab.settings": "Settings",
-        # sort tab
         "source": "📥 Download-Ordner",
         "browse": "Durchsuchen…",
         "auto": "🤖 Automatisch sortieren",
@@ -41,7 +39,6 @@ STRINGS: dict[str, dict[str, str]] = {
         "skipped": "⏭ Übersprungen",
         "log": "📋 Protokoll",
         "clear_log": "Leeren",
-        # rules tab
         "rules_intro": "Eigene Regeln – geprüft vor der eingebauten Zuordnung.",
         "rule_add": "Regel hinzufügen",
         "rule_pattern": "Dateiname enthält",
@@ -59,7 +56,6 @@ STRINGS: dict[str, dict[str, str]] = {
         "test_input": "Testdatei",
         "test_run": "Testen",
         "test_result": "Ergebnis",
-        # history tab
         "history_empty": "Noch keine Sortierläufe.",
         "history_runs": "Läufe",
         "history_files": "Dateien",
@@ -68,7 +64,6 @@ STRINGS: dict[str, dict[str, str]] = {
         "history_undo_done": "✓ {count} Datei(en) zurückverschoben.",
         "history_cleared": "Verlauf gelöscht.",
         "history_clear": "Verlauf löschen",
-        # settings tab
         "targets": "📁 Zielordner pro Category",
         "targets_hint": "leer lassen = Standardordner im Download-Ordner",
         "reset": "Standard",
@@ -92,12 +87,10 @@ STRINGS: dict[str, dict[str, str]] = {
         "saved": "✓ Settings gespeichert.",
         "open_cfg": "📁 Konfigurationsordner",
         "about": "ⓘ Über",
-        # tray menu
         "tray.open": "Scrinium öffnen",
         "tray.sort": "Jetzt sortieren",
         "tray.quit": "Beenden",
         "tray.autostart": "Mit Windows starten",
-        # dialogs
         "confirm_title": "Scrinium",
         "quit_confirm": "Scrinium läuft weiter im Infobereich. Trotzdem beenden?",
         "first_run": (

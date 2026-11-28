@@ -47,7 +47,6 @@ def _ascii_safe(text: str) -> str:
     """
     for src, dst in _FOLD.items():
         text = text.replace(src, dst)
-    # anything still outside cp1252 becomes a question mark
     return text.encode("cp1252", "replace").decode("cp1252")
 
 
@@ -135,7 +134,6 @@ def main(argv: list[str] | None = None) -> int:
     T = i18n.T(lang)
     hist = history.History(cfg_mod.cfg_dir())
 
-    # ---- non-sorting modes ------------------------------------------------
     if args.history:
         entries = hist.latest(20)
         if args.as_json:
@@ -186,14 +184,11 @@ def main(argv: list[str] | None = None) -> int:
         out(f"  {T('history_volume')}:  {s['bytes_h']}")
         return 0
 
-    # ---- sort modes --------------------------------------------------------
     source = args.source or cfg.get("dl")
     if not source or not os.path.isdir(source):
         err_out(T("dl_missing", dir=source or "?"))
         return 2
 
-    # Targets default *inside* the folder we are about to sort, so `--source`
-    # never scatters files into the configured Downloads folder.
     targets = cfg_mod.target_dirs(cfg, lang, source_dir=source)
     only = set(args.category or []) or None
     if only:
@@ -204,8 +199,6 @@ def main(argv: list[str] | None = None) -> int:
 
     resolver = rules_mod.Resolver.from_config(cfg)
     if only:
-        # Restrict this run only. Never write it back to the config - a one-off
-        # `--category video` must not permanently disable every other category.
         resolver.disabled = set(resolver.disabled) | {
             k for k in cat_mod.BY_KEY if k not in only
         }
@@ -238,7 +231,6 @@ def main(argv: list[str] | None = None) -> int:
     entry = hist.record(plan, result, "cli")
 
     if args.as_json:
-        # Keep stdout pure JSON - nothing may precede the object.
         out(json.dumps({
             "run_id": entry.run_id,
             "moved": len(result.moved),
@@ -249,8 +241,6 @@ def main(argv: list[str] | None = None) -> int:
         }, indent=2, ensure_ascii=False))
         return 0 if not result.failed else 1
 
-    # run_id first: it is the only handle on this run, and everything after
-    # this point may still fail to print.
     out(f"run_id: {entry.run_id}")
     out(T("status_done", count=len(result.moved), size=human_size(result.bytes_moved)))
     for item in result.moved[:MAX_PRINT]:

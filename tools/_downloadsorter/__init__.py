@@ -18,8 +18,6 @@ from __future__ import annotations
 import os
 import sys
 
-# Damit das Tool seine eigene Dateien findet, egal von wo es gestartet
-# wurde - der Rahmen setzt das, aber hier noch einmal als Absicherung.
 _HIER = os.path.dirname(os.path.abspath(__file__))
 if _HIER not in sys.path:
     sys.path.insert(0, _HIER)
@@ -35,14 +33,10 @@ from logik.regeln import (                    # noqa: E402
     CATEGORIES,
 )
 
-# Alles, was der Kern zum Finden braucht:
 NAME = "Downloads-Sortierer"
 BETA = False
 
 
-# ---------------------------------------------------------------------------
-# Was der Rahmen braucht, um die Einstellungen zu fuellen
-# ---------------------------------------------------------------------------
 def categories() -> list:
     """Die Zielordner, in die dieses Werkzeug einsortieren kann.
 
@@ -56,9 +50,6 @@ def categories() -> list:
     return list(CATEGORIES)
 
 
-# ---------------------------------------------------------------------------
-# Der Vertrag
-# ---------------------------------------------------------------------------
 def check() -> tuple:
     """Darf der Sortierer starten?
 
@@ -99,7 +90,6 @@ def starte() -> dict:
             "actions": [], "data": {}, "fehler": True,
         }
 
-    # Was zurueckkommt, kann der Rahmen ohne Vorwissen anzeigen.
     text = spr("downloadsorter.fertig", anzahl=len(lauf.moved))
 
     actions = []
@@ -148,8 +138,6 @@ def preview() -> dict:
             "size": path.size,
         })
 
-    # Was liegen bleibt, gehoert auch in die Vorschau - sonst denkt der
-    # Nutzer, die Datei sei verschwunden.
     for name, grund in plan.skipped:
         if name.startswith("("):
             continue
@@ -192,12 +180,9 @@ def spr(key: str, **platzhalter) -> str:
         from scrinium import texts
         return texts.sag(key, **platzhalter)
     except Exception:
-        return f'<{key}>'   # ohne Rahmen: Schluessel zeigen
+        return f'<{key}>'
 
 
-# ---------------------------------------------------------------------------
-# Was das Tool sonst noch kann (der Rahmen ruft nichts davon automatisch)
-# ---------------------------------------------------------------------------
 def verlauf(anzahl: int = 20) -> list:
     """Die letzten Laeufe, fuer eine Verlaufs-Ansicht."""
     return list_runs(anzahl)
@@ -219,8 +204,6 @@ def undo(run_id: str) -> dict:
 
 
 if __name__ == "__main__":
-    # So laesst sich das Tool auch einzeln aufrufen:
-    #     python tools\_downloadsorter\__init__.py
     import json
 
     ok, grund = check()

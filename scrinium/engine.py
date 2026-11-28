@@ -21,13 +21,11 @@ from . import categories as cat_mod
 from . import rules as rules_mod
 from .util import human_size, is_inside, same_path, ts_iso
 
-# collision policies
-COLLIDE_SKIP = "skip"            # leave the source file where it is
-COLLIDE_RENAME = "rename"        # name_01, name_02, ...  (default)
-COLLIDE_REPLACE = "replace"      # overwrite the older existing file
+COLLIDE_SKIP = "skip"
+COLLIDE_RENAME = "rename"
+COLLIDE_REPLACE = "replace"
 COLLIDE_POLICIES = (COLLIDE_SKIP, COLLIDE_RENAME, COLLIDE_REPLACE)
 
-# above this size we use shutil.move instead of os.replace (cross-volume safe)
 LARGE_FILE_BYTES = 64_000_000
 
 
@@ -35,8 +33,8 @@ LARGE_FILE_BYTES = 64_000_000
 class MoveItem:
     src: str
     dst: str
-    category: str          # category key
-    label: str             # human label for GUI/log
+    category: str
+    label: str
     size: int = 0
     size_h: str = "0 B"
     reason: str = ""
@@ -81,7 +79,6 @@ class Plan:
     source_dir: str
     moves: list[MoveItem] = field(default_factory=list)
     skipped: list[SkippedItem] = field(default_factory=list)
-    # (category_key, count, bytes)
     totals: dict[str, tuple[int, int]] = field(default_factory=dict)
     scanned: int = 0
     created_dirs: list[str] = field(default_factory=list)
@@ -130,15 +127,12 @@ class Plan:
         }
 
 
-# ---------------------------------------------------------------------------
-# collision handling
-# ---------------------------------------------------------------------------
 def resolve_collision(dst: str, policy: str = COLLIDE_RENAME) -> tuple[str, bool]:
     """Return ``(final_dst, renamed)`` honouring the collision policy."""
     if not os.path.exists(dst):
         return dst, False
     if policy == COLLIDE_SKIP:
-        return dst, False          # caller checks existence and skips
+        return dst, False
     if policy == COLLIDE_REPLACE:
         return dst, False
     stem, ext = os.path.splitext(dst)
@@ -150,9 +144,6 @@ def resolve_collision(dst: str, policy: str = COLLIDE_RENAME) -> tuple[str, bool
     return dst, False
 
 
-# ---------------------------------------------------------------------------
-# planning
-# ---------------------------------------------------------------------------
 def plan(
     source_dir: str,
     targets: dict[str, str],
@@ -185,8 +176,6 @@ def plan(
 
     needed_dirs: set[str] = set()
 
-    # Never walk into our own target folders, otherwise a recursive run would
-    # keep re-filing what it filed a moment ago.
     excluded: set[str] = set()
     for _key, _folder in targets.items():
         if _folder:
@@ -217,8 +206,6 @@ def plan(
     entries = walk()
     result.scanned = len(entries)
 
-    # Track names we are about to create so two same-named files in this run
-    # cannot both claim the same destination.
     claimed: set[str] = set()
     ordered = sorted(entries, key=lambda p: os.path.basename(p).lower())
 
@@ -235,7 +222,6 @@ def plan(
         name = os.path.basename(path)
         if not os.path.isfile(path):
             continue
-        # Already inside one of our target folders -> leave it alone.
         parent_abs = os.path.normcase(os.path.dirname(os.path.abspath(path)))
         if parent_abs in excluded:
             continue
@@ -271,7 +257,7 @@ def plan(
         dst_dir = os.path.abspath(folder)
         src_abs = os.path.abspath(path)
         if same_path(dst_dir, os.path.dirname(src_abs)):
-            continue                                   # already there
+            continue
         if is_inside(dst_dir, src_abs):
             result.skipped.append(SkippedItem(name, "Ziel liegt in der Datei", _safe_size(path), "", key))
             continue
@@ -322,13 +308,10 @@ def _safe_size(path: str) -> int:
         return 0
 
 
-# ---------------------------------------------------------------------------
-# applying
-# ---------------------------------------------------------------------------
 @dataclass
 class ApplyResult:
     moved: list[MoveItem] = field(default_factory=list)
-    failed: list[tuple[str, str]] = field(default_factory=list)   # (src, error)
+    failed: list[tuple[str, str]] = field(default_factory=list)
     cancelled: bool = False
     bytes_moved: int = 0
 
@@ -366,8 +349,6 @@ def apply(
                     raise FileExistsError(item.dst)
                 if replace:
                     os.unlink(item.dst)
-            # os.replace() is atomic and cheap, but cannot cross volumes and
-            # fails on some network shares - fall back to shutil for big files.
             if _safe_size(item.src) > LARGE_FILE_BYTES:
                 shutil.move(item.src, item.dst)
             else:
@@ -376,7 +357,7 @@ def apply(
             res.bytes_moved += item.size
             if on_move is not None:
                 on_move(item)
-        except Exception as exc:      # keep going, report at the end
+        except Exception as exc:
             res.failed.append((item.src, str(exc)))
     if progress is not None:
         try:

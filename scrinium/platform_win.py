@@ -20,7 +20,6 @@ if IS_WINDOWS:
     import ctypes
     from ctypes import wintypes
 
-    # Gives the taskbar its own icon/branding instead of the generic python.exe.
     try:
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
             "Scrinium.DownloadSorter.2"
@@ -29,9 +28,6 @@ if IS_WINDOWS:
         pass
 
 
-# ---------------------------------------------------------------------------
-# single instance
-# ---------------------------------------------------------------------------
 class SingleInstance:
     """Named mutex. `acquire()` is False when another Scrinium is running."""
 
@@ -47,7 +43,7 @@ class SingleInstance:
         try:
             k32 = ctypes.windll.kernel32
             k32.CreateMutexW(None, False, self.name)
-            self._handle = k32.GetLastError() == 183      # ERROR_ALREADY_EXISTS
+            self._handle = k32.GetLastError() == 183
             self.ok = not self._handle
         except Exception:
             self.ok = True
@@ -57,9 +53,6 @@ class SingleInstance:
         self._handle = None
 
 
-# ---------------------------------------------------------------------------
-# autostart (HKCU Run key - no admin rights needed)
-# ---------------------------------------------------------------------------
 def autostart_command(exe: str | None = None) -> str:
     """The command Windows should run to start Scrinium.
 
@@ -115,12 +108,6 @@ def set_autostart(enabled: bool, exe: str | None = None) -> bool:
         return False
 
 
-# ---------------------------------------------------------------------------
-# tray icon
-# ---------------------------------------------------------------------------
-# ctypes.wintypes has no WNDCLASS, and the WNDCLASS layout differs between
-# 32- and 64-bit builds (cbClsExtra/cbWndExtra are int vs c_int), so declare it
-# with the pointer-sized types explicitly.
 class WNDCLASS(ctypes.Structure):
     _fields_ = [
         ("style", ctypes.c_uint),
@@ -237,16 +224,15 @@ class TrayIcon:
         self.visible = False
         self._hwnd = None
         self._notified = None
-        self._wndc = None                 # keep the WNDCLASS + proc alive
+        self._wndc = None
         self.on_open = lambda: None
         self.on_sort = lambda: None
         self.on_quit = lambda: None
         self.on_toggle_autostart = lambda enabled: None
 
-    # ---- internals --------------------------------------------------------
     def _register_class(self) -> bool:
         wc = WNDCLASS()
-        self._wndc = LRESULT(self._wndproc)      # hold a ref or it gets GC'd
+        self._wndc = LRESULT(self._wndproc)
         wc.lpfnWndProc = self._wndc
         wc.hInstance = ctypes.windll.kernel32.GetModuleHandleW(None)
         wc.lpszClassName = "ScriniumTray"
@@ -261,13 +247,11 @@ class TrayIcon:
                 self.LR_LOADFROMFILE | self.LR_DEFAULTSIZE)
             if hicon:
                 return hicon
-        # fall back to the default app icon
-        return ctypes.windll.user32.LoadIconW(None, 32512)     # IDI_APPLICATION
+        return ctypes.windll.user32.LoadIconW(None, 32512)
 
     def _shell_notify(self, op, data):
         ctypes.windll.shell32.Shell_NotifyIconW(op, ctypes.byref(data))
 
-    # ---- public API -------------------------------------------------------
     def build(self) -> bool:
         """Create the hidden message window and add the icon.
 
@@ -320,7 +304,7 @@ class TrayIcon:
         menu = h.CreatePopupMenu()
         h.AppendMenuW(menu, self.MF_STRING, self.ID_OPEN, "Scrinium öffnen")
         h.AppendMenuW(menu, self.MF_STRING, self.ID_SORT, "Jetzt sortieren")
-        checked = 0x0008 if is_autostart_enabled() else 0      # MF_CHECKED
+        checked = 0x0008 if is_autostart_enabled() else 0
         h.AppendMenuW(menu, self.MF_STRING | checked, self.ID_AUTOSTART,
                       "Mit Windows starten")
         h.AppendMenuW(menu, self.MF_STRING, self.ID_QUIT, "Beenden")
@@ -341,7 +325,7 @@ class TrayIcon:
     def _wndproc(self, hwnd, msg, wparam, lparam):
         u = ctypes.windll.user32
         if msg == self.WM_TRAY:
-            if lparam in (self.WM_RBUTTONUP, 0x0207):        # 0x207 = WM_CONTEXTMENU
+            if lparam in (self.WM_RBUTTONUP, 0x0207):
                 self._show_menu()
             elif lparam == self.WM_LBUTTONDBLCLK:
                 self.on_open()
@@ -356,14 +340,11 @@ class TrayIcon:
             return
         msg = wintypes.MSG()
         while ctypes.windll.user32.PeekMessageW(
-                ctypes.byref(msg), None, 0, 0, 1):          # PM_REMOVE
+                ctypes.byref(msg), None, 0, 0, 1):
             ctypes.windll.user32.TranslateMessage(ctypes.byref(msg))
             ctypes.windll.user32.DispatchMessageW(ctypes.byref(msg))
 
 
-# ---------------------------------------------------------------------------
-# notifications
-# ---------------------------------------------------------------------------
 def notify(title: str, message: str, sound: bool = False) -> bool:
     """Balloon tip via Shell_NotifyIcon. Returns False when unavailable."""
     if not IS_WINDOWS:
@@ -387,10 +368,10 @@ def notify(title: str, message: str, sound: bool = False) -> bool:
         n.cbSize = ctypes.sizeof(NID)
         n.hWnd = hwnd
         n.uID = 0
-        n.uFlags = 0x00000001                                # NIF_INFO
+        n.uFlags = 0x00000001
         n.szInfo = message
         n.szInfoTitle = title
-        n.dwInfoFlags = 0x00000001 | (0x00000010 if sound else 0)   # INFO | SOUND
+        n.dwInfoFlags = 0x00000001 | (0x00000010 if sound else 0)
         ok = ctypes.windll.shell32.Shell_NotifyIconW(0, ctypes.byref(n))
         ctypes.windll.user32.DestroyWindow(hwnd)
         return bool(ok)
@@ -398,9 +379,6 @@ def notify(title: str, message: str, sound: bool = False) -> bool:
         return False
 
 
-# ---------------------------------------------------------------------------
-# misc
-# ---------------------------------------------------------------------------
 def open_in_explorer(path: str) -> bool:
     if not IS_WINDOWS:
         return False

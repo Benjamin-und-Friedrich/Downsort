@@ -31,7 +31,7 @@ __all__ = [
 __version__ = VERSION
 
 
-def __getattr__(name):  # lazy, so `import scrinium` stays cheap
+def __getattr__(name):
     if name == "App":
         from .ui.app import App
 

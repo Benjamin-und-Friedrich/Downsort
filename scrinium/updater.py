@@ -27,13 +27,12 @@ REPO = "JustinCase-306/Scrinium"
 API_LATEST = f"https://api.github.com/repos/{REPO}/releases/latest"
 API_LIST = f"https://api.github.com/repos/{REPO}/releases?per_page=30"
 CACHE_FILE = "update-check.json"
-CACHE_TTL = 3 * 3600          # re-check at most every 3 hours
+CACHE_TTL = 3 * 3600
 TIMEOUT = 8
 
 UA = f"{APP_NAME}-updater"
 
 
-# --- version comparison ----------------------------------------------------
 def parse_version(text: str) -> tuple:
     """'v2.0.10-beta' -> (2, 0, 10, 'beta'). Sortable, and pre-release loses
     to the final release of the same number."""
@@ -41,7 +40,6 @@ def parse_version(text: str) -> tuple:
     m = re.match(r"^(\d+(?:\.\d+)*)", raw)
     nums = tuple(int(p) for p in m.group(1).split(".")) if m else (0,)
     tag = raw[m.end():].strip("-_+") if m else raw
-    # a pre-release sorts *below* the same version without a suffix
     return nums + ((0,) if not tag else (-1,) + tuple(ord(c) for c in tag[:8]))
 
 
@@ -49,7 +47,6 @@ def is_newer(remote: str, local: str) -> bool:
     return parse_version(remote) > parse_version(local)
 
 
-# --- network ---------------------------------------------------------------
 def _get_json(url: str, timeout: int = TIMEOUT):
     req = urllib.request.Request(url, headers={
         "User-Agent": UA,
@@ -209,7 +206,6 @@ def describe(info: dict, lang: str = "de") -> str:
             "en": f"Scrinium {info['current']} is up to date."}[lang]
 
 
-# --- applying an update ----------------------------------------------------
 def download_asset(url: str, dest_dir: str, timeout: int = 60,
                    progress=None) -> str | None:
     """Stream an asset to `dest_dir`. Returns the file path or None."""
@@ -259,8 +255,6 @@ def apply_update(info: dict, install_dir: str, launch: bool = True) -> dict:
     except Exception as exc:                        # pragma: no cover
         return {"ok": False, "path": payload, "error": str(exc)}
 
-    # install() names the target Scrinium.exe and handles a locked binary by
-    # renaming it aside, so a running instance does not block the update.
     rc = install(payload, install_dir, launch=launch, quiet=True)
     try:
         os.unlink(payload)

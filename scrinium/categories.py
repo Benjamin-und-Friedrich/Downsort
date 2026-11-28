@@ -22,7 +22,6 @@ class Category:
     color: str
     extensions: tuple[str, ...]
     enabled_by_default: bool = True
-    # categories that also match on file *name* patterns (e.g. screenshots)
     name_hints: tuple[str, ...] = field(default=())
 
     def label(self, lang: str) -> str:
@@ -61,8 +60,6 @@ CATEGORIES: tuple[Category, ...] = (
             "mp4", "m4v", "mkv", "avi", "mov", "wmv", "flv", "mpeg", "mpg",
             "webm", "vob", "3gp", "3g2", "divx", "mts", "m2ts", "ogv",
             "rmvb", "asf", "f4v", "mpv", "roq",
-            # NOTE: no plain "ts" - it is far more often TypeScript than an
-            # MPEG transport stream. Users can re-map it via a custom rule.
         ),
     ),
     Category(
@@ -177,8 +174,6 @@ CATEGORIES: tuple[Category, ...] = (
         color="#8B5CF6",
         extensions=(
             "py", "pyc", "pyw", "ipynb", "js", "mjs", "cjs",
-            # "ts" is claimed here, not by video: a bare .ts in a download folder
-            # is TypeScript far more often than an MPEG transport stream.
             "ts", "tsx",
             "jsx", "html", "htm", "css", "scss", "sass", "less", "vue", "svelte",
             "c", "h", "cpp", "hpp", "cc", "cs", "java", "kt", "kts", "go",
@@ -227,8 +222,6 @@ CATEGORIES: tuple[Category, ...] = (
         folder_en="Games",
         color="#EAB308",
         extensions=(
-            # NOTE: no "3ds" here - it is the 3D Studio mesh format and is
-            # claimed by the model3d category. Game content uses "pk3"/"vpk"/…
             "unity", "unity3d", "pak", "wad", "vpk", "gcf", "gcf2", "ncf",
             "pk3", "bnk", "esm", "esp", "espfm", "sav", "rom", "gbs",
             "nes", "sfc", "smc", "gb", "gba", "nds", "cia", "3dsx", "xci",
@@ -249,7 +242,6 @@ CATEGORIES: tuple[Category, ...] = (
 BY_KEY: dict[str, Category] = {c.key: c for c in CATEGORIES}
 DEFAULT_KEYS: tuple[str, ...] = tuple(c.key for c in CATEGORIES if c.enabled_by_default)
 
-# ext -> category key (first category wins for duplicates)
 EXT_MAP: dict[str, str] = {}
 CONFLICTING_EXTS: dict[str, tuple[str, ...]] = {}
 for _cat in CATEGORIES:
@@ -260,7 +252,6 @@ for _cat in CATEGORIES:
         elif prior != _cat.key:
             CONFLICTING_EXTS[_ext] = (prior, _cat.key)
 
-# legacy 5-category names, kept so old configs keep working
 LEGACY_FOLDERS = {
     "image": "Bilder",
     "doc": "Dokumente",

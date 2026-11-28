@@ -46,7 +46,7 @@ def running_exes() -> list[str]:
         out = subprocess.run(
             ["tasklist", "/FI", "IMAGENAME eq Scrinium.exe", "/FO", "CSV", "/NH"],
             capture_output=True, timeout=15,
-        ).stdout.decode("cp1252", "replace")     # tasklist is not UTF-8
+        ).stdout.decode("cp1252", "replace")
         for line in out.splitlines():
             if "Scrinium.exe" not in line:
                 continue
@@ -86,15 +86,13 @@ def install(source_exe: str, target_dir: str = DEFAULT_DIR,
         if not quiet:
             log(f"Already installed: {dest}")
     else:
-        # A running exe cannot be overwritten - rename it aside first, then let
-        # Windows clean it up once the process exits.
         backup = dest + ".old"
         if os.path.exists(dest):
             for p in running_exes():
                 log(f"  close Scrinium (PID {p}) to finish updating")
             try:
                 if os.path.exists(backup):
-                    os.unlink(backup)          # never stack backups
+                    os.unlink(backup)
                 os.replace(dest, backup)
             except OSError as exc:
                 log(f"ERROR: cannot replace {dest}: {exc}")
@@ -104,8 +102,6 @@ def install(source_exe: str, target_dir: str = DEFAULT_DIR,
         except OSError as exc:
             log(f"ERROR: copy failed: {exc}")
             return 1
-        # The backup only matters while the old process is still running;
-        # otherwise it is 9 MB of dead weight in the install folder.
         if not os.path.exists(backup) or not running_exes():
             try:
                 os.unlink(backup)
@@ -117,15 +113,12 @@ def install(source_exe: str, target_dir: str = DEFAULT_DIR,
     try:
         from scrinium import platform_win as P
 
-        # Register `dest`, never sys.executable - that is the installer
-        # itself, and Windows would run the installer on every logon.
         P.set_autostart(True, exe=dest)
         if not quiet:
             log("Autostart registered.")
     except Exception as exc:
         log(f"note: autostart not set ({exc})")
 
-    # A first-run config write proves the install actually runs.
     try:
         from scrinium import config as C
 
@@ -145,9 +138,6 @@ def install(source_exe: str, target_dir: str = DEFAULT_DIR,
         except Exception as exc:
             log(f"note: could not launch ({exc})")
 
-    # Only remove the payload when explicitly asked - e.g. after installing
-    # from a temp extraction. Never during a normal run: the installer has to
-    # stay usable for a repair or a second install.
     if cleanup_payload and not same and not getattr(sys, "frozen", False):
         try:
             os.unlink(source_exe)
@@ -189,7 +179,6 @@ def main(argv: list[str] | None = None) -> int:
         log(f"Scrinium {info['current']} is up to date.")
         return 3
 
-    # The payload sits next to the installer, or in its own temp dir.
     candidates = [HERE, os.path.dirname(HERE), tempfile.gettempdir()]
     payload = None
     for base in candidates:

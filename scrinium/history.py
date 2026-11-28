@@ -12,8 +12,8 @@ from dataclasses import dataclass, field
 
 from .util import atomic_write_json, human_size, norm_path, now, read_json, ts_human, ts_id
 
-HISTORY_CAP = 200          # runs kept in history.json
-JOURNAL_CAP = 4000         # journal lines kept on disk
+HISTORY_CAP = 200
+JOURNAL_CAP = 4000
 
 
 @dataclass
@@ -24,7 +24,7 @@ class HistoryEntry:
     moves: list[dict] = field(default_factory=list)
     skipped: int = 0
     bytes_moved: int = 0
-    trigger: str = "manual"        # manual | interval | newfile | cli
+    trigger: str = "manual"
     error_count: int = 0
     undone: bool = False
 
@@ -78,7 +78,6 @@ class History:
         os.makedirs(cfg_dir, exist_ok=True)
         self.entries: list[HistoryEntry] = self._load_index()
 
-    # ---- io ---------------------------------------------------------------
     def _load_index(self) -> list[HistoryEntry]:
         raw = read_json(self.index_path, []) or []
         out: list[HistoryEntry] = []
@@ -110,7 +109,6 @@ class History:
             self.index_path, [e.to_dict() for e in self.entries]
         )
 
-    # ---- api --------------------------------------------------------------
     def add(self, entry: HistoryEntry) -> HistoryEntry:
         self.entries.append(entry)
         self.save()
@@ -168,7 +166,6 @@ class History:
         self.save()
         self._rewrite_journal()
 
-    # ---- undo -------------------------------------------------------------
     def undo(self, run_id: str) -> tuple[int, list[str]]:
         """Move every file of a run back where it came from.
 
@@ -233,8 +230,8 @@ class History:
             try:
                 if os.path.normcase(os.path.abspath(folder)) == os.path.normcase(
                         os.path.abspath(source)):
-                    continue                      # that IS the source
-                if os.listdir(folder):            # not empty -> keep
+                    continue
+                if os.listdir(folder):
                     continue
                 os.rmdir(folder)
                 removed.append(folder)

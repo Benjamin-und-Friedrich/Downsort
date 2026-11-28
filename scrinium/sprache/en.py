@@ -5,7 +5,6 @@ language, `sag()` falls back to the other and you see it immediately.
 """
 
 TEXTE = {
-    # ── Window / shell ──────────────────────────────────────────
     "fenster.titel": "Scrinium",
     "fenster.werkzeuge": "My tools",
     "fenster.keine_werkzeuge": "No tools yet.",
@@ -15,7 +14,6 @@ TEXTE = {
     "fenster.werkzeug_laeuft": "running",
     "fenster.schliessen": "Close",
 
-    # ── Tool state ──────────────────────────────────────────────
     "werkzeug.bereit": "ready",
     "werkzeug.blockiert": "blocked: {grund}",
     "werkzeug.kaputt": "broken: {grund}",
@@ -25,7 +23,6 @@ TEXTE = {
     "werkzeug.einschalten": "enable",
     "werkzeug.ausschalten": "disable",
 
-    # ── Downloads sorter ────────────────────────────────────────
     "downloadsorter.name": "Downloads sorter",
     "downloadsorter.prueft_ok": "ready",
     "downloadsorter.kein_ordner": "No download folder set.",
@@ -39,12 +36,10 @@ TEXTE = {
     "downloadsorter.rueckgaengig": "Undo",
     "downloadsorter.zurueck_fertig": "Moved {anzahl} file(s) back.",
 
-    # ── Generic errors ──────────────────────────────────────────
     "fehler.allgemein": "Something went wrong: {grund}",
     "fehler.werkzeug_laeuft_nicht": "The tool is not running.",
     "aktion.verlassen": "Got it",
 
-# --- Einstellungen ---
     "einstellungen.titel": "Settings",
     "einstellungen.sprache": "Language",
     "einstellungen.downloads": "Downloads folder",

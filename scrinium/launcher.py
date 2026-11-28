@@ -16,12 +16,6 @@ def main() -> int:
 
         return run_cli(sys.argv[1:])
 
-    # Ohne Argumente: das Fenster.
-    #
-    # Ein Protokoll in eine Datei, weil die fertige EXE keine Konsole hat:
-    # ohne das ist jeder Fehler beim Start unsichtbar. Genau daran habe
-    # ich lange gesucht, als im Fenster "API.state is not a function"
-    # stand und nirgends eine Ursache zu sehen war.
     _protokoll_einrichten()
 
     from scrinium.window import starten
@@ -46,7 +40,6 @@ def _protokoll_einrichten() -> None:
             force=True,
         )
     except Exception:
-        # Kein Protokoll ist kein Grund, nicht zu starten.
         pass
 
 

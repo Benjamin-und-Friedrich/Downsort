@@ -19,20 +19,15 @@ from dataclasses import dataclass, field
 
 from . import categories as cat_mod
 
-# --- stability detection ---------------------------------------------------
-# Downloads are often still being written. These patterns mark files as
-# "not finished yet"; the engine skips them until they mature.
 TEMP_SUFFIXES = (
     ".crdownload", ".part", ".partial", ".tmp", ".temp", ".download",
     ".!ut", ".opdownload", ".filepart", ".bkp", ".downloads",
 )
 TEMP_PREFIXES = (".~", "~$")
-# lowercase - `looks_temporary()` compares against an already-lowered name
 CHROME_TMP_PREFIX = ".com.google.chrome."
 EDGE_TMP_RE = re.compile(r"^[A-Za-z0-9]{20,}(\s|$)")
 INCOMPLETE_RE = re.compile(r"\.(crdownload|part|partial|download|tmp[a-z0-9]{0,4})$", re.I)
 
-# Files that are never moved - they belong to the user's system / app.
 NEVER_MOVE_STEMS = {
     "desktop", "start menu", "startmenu", "public desktop",
 }
@@ -49,9 +44,9 @@ NEVER_MOVE_EXT = {
 class Rule:
     """One user rule."""
 
-    kind: str          # "ext" | "pattern" | "extglob"
+    kind: str
     value: str
-    target: str        # category key, or "!skip" to never touch
+    target: str
     case_sensitive: bool = False
 
     def describe(self, lang: str = "de") -> str:
@@ -80,16 +75,13 @@ class Classification:
     """Result of classifying one file."""
 
     category: str | None
-    reason: str = ""            # human-readable, shown in preview
-    source: str = "builtin"     # builtin | pattern | ext | extglob
-    skip: bool = False          # matched a "!skip" rule
-    stable: bool = True         # looks fully downloaded
-    age_s: float = 0.0          # file age in seconds
+    reason: str = ""
+    source: str = "builtin"
+    skip: bool = False
+    stable: bool = True
+    age_s: float = 0.0
 
 
-# ---------------------------------------------------------------------------
-# stability
-# ---------------------------------------------------------------------------
 def suffix_of(name: str) -> str:
     """Longest known temp suffix of `name` ('' if none)."""
     low = name.lower()
@@ -110,7 +102,6 @@ def looks_temporary(name: str) -> bool:
         return True
     if INCOMPLETE_RE.search(low):
         return True
-    # browser temp names like "a1b2c3d4e5f6g7h8" (no extension, hex-ish)
     if not os.path.splitext(low)[1] and EDGE_TMP_RE.match(low):
         return True
     return False
@@ -156,9 +147,6 @@ def is_stable(path: str, now_ts: float, min_age_s: float) -> tuple[bool, str]:
     return True, f"stabil ({int(age)}s alt)"
 
 
-# ---------------------------------------------------------------------------
-# extension + pattern resolution
-# ---------------------------------------------------------------------------
 def normalize_ext(value: str) -> str:
     v = str(value or "").strip().lower().lstrip("*").lstrip(".").strip()
     return v
@@ -169,8 +157,8 @@ class Resolver:
     """Compiled rule set. Cheap to build, safe to reuse."""
 
     rules: list[Rule] = field(default_factory=list)
-    custom_ext: dict[str, str] = field(default_factory=dict)   # ext -> key
-    disabled: set[str] = field(default_factory=set)            # category keys
+    custom_ext: dict[str, str] = field(default_factory=dict)
+    disabled: set[str] = field(default_factory=set)
     use_patterns: bool = True
     _glob: list[Rule] = field(default_factory=list, repr=False)
     _plain: list[Rule] = field(default_factory=list, repr=False)
@@ -212,7 +200,6 @@ class Resolver:
         )
 
     def __post_init__(self) -> None:
-        # patterns first so they win over plain extensions
         self._glob = [r for r in self.rules if r.kind == "pattern"]
         self._plain = [r for r in self.rules if r.kind == "extglob"]
         for r in self.rules:
@@ -253,7 +240,6 @@ class Resolver:
                     return None, "builtin", f"{cat_mod.label(key)} deaktiviert", False
                 return key, "builtin", f"Endung *.{ext}", False
 
-        # unknown extension - try the image name hints (Screenshots!)
         low = filename.lower()
         for cat in cat_mod.CATEGORIES:
             for hint in cat.name_hints:

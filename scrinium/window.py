@@ -23,8 +23,6 @@ import threading
 
 from . import bridge
 
-# pywebview braucht .NET; fehlt es, ist das ein klarer Fehler statt
-# eines Absturzes mitten im Start.
 ERROR_HTML = """<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">
 <title>Scrinium</title>
 <style>
@@ -113,7 +111,6 @@ def starten(x: int | None = None, y: int | None = None,
     wenn der Nutzer gerade an einem anderen Bildschirm arbeitet.
     """
     if not webview2_present():
-        # Kein Fenster moeglich: die CLI funktioniert trotzdem.
         print("Scrinium: Windows-Webansicht fehlt.")
         print("  Oberflaeche: nicht verfuegbar.")
         print("  Sortieren:    'Scrinium.exe --sortieren' funktioniert trotzdem.")
@@ -135,8 +132,6 @@ def starten(x: int | None = None, y: int | None = None,
 
     api = bridge_api()
 
-    # Ohne Position: mittig auf dem primaeren Monitor. pywebview kann das
-    # nicht selbst, aber Windows kann es - easygui nicht, also rechnen.
     if x is None or y is None:
         x, y = _mittig(breite, hoehe)
 
@@ -144,11 +139,11 @@ def starten(x: int | None = None, y: int | None = None,
         "Scrinium", html,
         js_api=api,
         width=breite, height=hoehe,
-        x=int(x), y=int(y),          # negative Werte = Monitor links
+        x=int(x), y=int(y),
         min_size=(900, 620),
         background_color="#141218",
         text_select=False,
-        focus=bool(fokus),            # sonst nimmt das Fenster den Fokus
+        focus=bool(fokus),
     )
     bridge.set_window(fenster)
 
@@ -191,7 +186,6 @@ def bridge_api():
         def open_settings(self):
             return bridge.open_settings()
 
-        # --- Einstellungen (zweites Fenster) --------------------------
         def settings_read(self):
             return bridge.settings_lesen()
 

@@ -71,7 +71,6 @@
   .win { width: 100%; height: 100vh; min-width: 900px; min-height: 620px;
          display: flex; flex-direction: column; }
 
-  /* ── Kopf ─────────────────────────────────────────────── */
   .top { min-height: 84px; flex-shrink: 0; display: flex; align-items: center;
          gap: 18px; padding: 0 1.35rem; background: var(--surface); }
   .mark { width: 52px; height: 52px; border-radius: var(--r);
@@ -88,7 +87,6 @@
              gap: 10px; cursor: pointer; }
   .btn-top:hover { background: var(--surface-4); }
 
-  /* ── Drei Spalten ─────────────────────────────────────── */
   .body { flex: 1; display: flex; min-height: 0; min-width: 0; }
 
   .rail { width: 300px; flex-shrink: 0; min-height: 0; overflow-y: auto;
@@ -128,12 +126,6 @@
   .tool-schalter:hover { background: var(--surface-3); }
   .tool-schalter.an { background: var(--green); color: var(--on-green); border-color: var(--green); }
 
-  /* Auswahlfelder statt Umschaltknoepfe.
-     Ein Knopf mit "English" liess offen, ob das die AKTUELLE Sprache ist
-     oder die, auf die gewechselt wird. Ein Auswahlfeld zeigt den
-     aktuellen Wert - und den sieht man, ohne zu raten. Dasselbe gilt
-     fuer die Werkzeugliste: an/aus/deinstallieren ist mehr als zwei
-     Zustaende, das passt nicht in einen Kippschalter. */
   .wahl-wrap { cursor: pointer; }
   .wahl {
     appearance: none; -webkit-appearance: none;
@@ -143,11 +135,7 @@
     padding: 0 22px 0 0; min-height: 40px;
   }
   .wahl-wrap { position: relative; }
-  /* Der Pfeil ist ein CSS-Dreieck, kein Icon-Zeichen.
-     Mit `content: 'expand_more'` und der Icon-Schrift wurde der Text
-     "expand_more" sichtbar, weil die Schrift in einem ::after nicht
-     greift - im Fenster stand dann "more" ueber "Deutsch". Ein Dreieck
-     aus Raendern braucht keine Schrift und sieht ueberall gleich aus. */
+  
   .wahl-wrap::after {
     content: ''; position: absolute; right: 12px; top: 50%;
     width: 0; height: 0; pointer-events: none;
@@ -166,9 +154,6 @@
   .rail-f b { display: block; color: var(--on-2); font-size: 16px;
               margin-bottom: 5px; font-weight: 600; }
 
-  /* min-height: 0 ist hier entscheidend: in einer Flex-REIHE begrenzt die
-     Hoehe die Querseite. Ohne das wächst .work über seinen Kasten hinaus
-     und overflow-y: auto greift nie - die Liste wird dann unerreichbar. */
   .work {
     flex: 1; min-width: 0; min-height: 0;
     padding: 2rem 2.1rem;
@@ -259,7 +244,6 @@
 
   .leer { padding: 3rem 0; color: var(--on-3); font-size: 18px; }
 
-  /* ── Skalierung ───────────────────────────────────────── */
   @media (max-width: 1180px) {
     .body { flex-wrap: wrap; }
     .rail { width: 264px; }
@@ -352,10 +336,6 @@
 </div>
 
 <script>
-// Ein abgelehntes Promise ohne .catch() ist STUMM - genau deshalb sah
-// "es geht nichts" nach einem toten Knopf aus, obwohl Python eine
-// Ausnahme geworfen hatte (z.B. TypeError bei create_file_dialog).
-// Dieser Handler macht solche Fehler sichtbar statt sie zu verschlucken.
 window.addEventListener('unhandledrejection', function (ev) {
   var grund = ev.reason && (ev.reason.message || ev.reason) || 'unbekannt';
   console.error('Scrinium: Promise abgelehnt -', grund);
@@ -372,30 +352,17 @@ window.addEventListener('unhandledrejection', function (ev) {
       document.body.appendChild(box);
     }
     box.textContent = 'Fehler: ' + grund;
-  } catch (e) { /* die Konsole hat es schon */ }
+  } catch (e) {  }
 });
 
-// ═══════════════════════════════════════════════════════════
-//  Scrinium - Verbindung zum Python-Kern
-// ═══════════════════════════════════════════════════════════
 var scrinium = (function () {
 
   var STATE = { tools: [], settings: {}, result: null, preview: null };
   var SELECTED = null;
   var path = (window.pywebview && window.pywebview.api) ? 'pywebview.api' : null;
 
-  // pywebview haengt seine API erst nach dem Laden an. Wir warten darauf.
-  //
-  // WICHTIG: pywebview macht das in ZWEI Schritten. Erst setzt es
-  // `window.pywebview.api` als leeres Objekt, dann haengt es in einem
-  // eigenen Thread die Methoden an (finish_script). Wer nur auf das
-  // Objekt wartet, erwischt den leeren Zwischenstand - und 'API.state
-  // is not a function' ist die Folge. In der gepackten EXE verliert man
-  // diesen Wettlauf zuverlaessig.
-  //
-  // Deshalb wird auf eine BEKANNTE Methode gewartet, nicht auf das
-  // Objekt. `state` ist die erste, die das Fenster braucht.
   function bereit() {
+    // pywebview setzt erst leeres api-objekt, dann methoden
     function fertig() {
       return !!(window.pywebview && window.pywebview.api &&
                 typeof window.pywebview.api.state === 'function');
@@ -418,7 +385,6 @@ var scrinium = (function () {
 
   var API = null;
 
-  // ── Texte ────────────────────────────────────────────────
   var TEXTE = {
     de: {
       werkzeuge: 'Meine Werkzeuge', bereit: 'bereit', blockiert: 'blockiert',
@@ -466,7 +432,6 @@ var scrinium = (function () {
   }
   function sag(k) { return (TEXTE[language()] || TEXTE.de)[k] || k; }
 
-  // ── Hilfen ───────────────────────────────────────────────
   function el(tag, klasse, text) {
     var e = document.createElement(tag);
     if (klasse) e.className = klasse;
@@ -500,7 +465,6 @@ var scrinium = (function () {
     return ENDUNG_FARBE[end] || ['#4a4450', '#938f99'];
   }
 
-  // ── Werkzeugleiste ───────────────────────────────────────
   function render_tools() {
     var box = document.getElementById('werkzeug-liste');
     box.innerHTML = '';
@@ -559,7 +523,6 @@ var scrinium = (function () {
     return 'extension';
   }
 
-  // ── Arbeitsflaeche ───────────────────────────────────────
   function choose_tool(id) {
     SELECTED = id;
     STATE.result = null;
@@ -602,7 +565,6 @@ var scrinium = (function () {
       return;
     }
 
-    // Der grosse Aufruf
     var start = el('button', 'cta');
     start.appendChild(icon(iconName(tool.id)));
     start.appendChild(document.createTextNode(sag('sortieren')));
@@ -610,12 +572,10 @@ var scrinium = (function () {
     w.appendChild(start);
     w.appendChild(el('div', 'cta-note', ''));
 
-    // Vorschau, falls es eine gibt
     if (STATE.preview) {
       w.appendChild(render_files(STATE.preview));
     }
 
-    // Ergebnis nach einem Lauf
     if (STATE.result) {
       w.appendChild(render_result(STATE.result));
     }
@@ -694,7 +654,6 @@ var scrinium = (function () {
     return box;
   }
 
-  // ── Aktionen ─────────────────────────────────────────────
   function start_now() {
     var tool = current_tool();
     if (!tool) return;
@@ -712,8 +671,6 @@ var scrinium = (function () {
   }
 
   function aktion(a) {
-    // Undo und Co. laufen ueber eine eigene Python-Funktion; die kommt
-    // aus den 'aktionen' des Werkzeugs und traegt ihre Kennung.
     if (!API['_aktion']) {
       STATE.result = { text: sag('nichtVerbunden'), aktionen: [], daten: {}, fehler: true };
       render_work();
@@ -734,9 +691,6 @@ var scrinium = (function () {
   }
 
   function load_preview() {
-    // pywebview materialisiert Attribute erst beim Zugriff. Darum direkt
-    // aufrufen und den Fehler abfangen - fehlt die Vorschau, zeigt die
-    // Oberflaeche eben nur den Startknopf.
     if (!API || !SELECTED) return;
     try {
       API.preview(SELECTED).then(function (v) {
@@ -763,8 +717,6 @@ var scrinium = (function () {
     }
 
     T = TEXTE[language()] || TEXTE.de;
-    // Das Auswahlfeld zeigt die AKTUELLE Sprache - das war beim
-    // Umschaltknopf nicht erkennbar.
     var wahl = document.getElementById('sprache-wahl');
     if (wahl) wahl.value = language();
     document.getElementById('ordner-pfad').textContent =
@@ -774,7 +726,6 @@ var scrinium = (function () {
     render_work();
   }
 
-  // ── Start ────────────────────────────────────────────────
   function start() {
     bereit().then(function (api) {
       API = api;
@@ -791,8 +742,6 @@ var scrinium = (function () {
         api.open_folder();
       };
       document.getElementById('sprache-wahl').onchange = function (ev) {
-        // Direkt die gewaehlte Sprache - kein Umschalten zwischen zwei
-        // Werten, das den aktuellen Zustand nicht zeigt.
         api.set_language(ev.target.value).then(function (z) {
           apply_state(z);
         });
@@ -805,7 +754,6 @@ var scrinium = (function () {
   }
 
   return {
-    // Python ruft scrinium.state(...) auf - der Name muss passen.
     state: apply_state,
     start: start,
     selected: function () { return SELECTED; }

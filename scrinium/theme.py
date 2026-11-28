@@ -18,10 +18,9 @@ from .config import cfg_dir
 APPEARANCES = ("dark", "light", "system")
 APPEARANCE_LABELS = {"dark": "Dunkel", "light": "Hell", "system": "System"}
 
-# the three colours customtkinter's blue theme uses for accent-ish widgets
 BASE_THEME = "blue"
 _SWAP = {
-    "#3B8ED0": "primary",     # hover/pressed
+    "#3B8ED0": "primary",
     "#1F6AA5": "deep",
     "#36719F": "mid",
     "#145680": "dark",

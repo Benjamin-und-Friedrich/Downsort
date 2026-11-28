@@ -15,7 +15,6 @@ import zlib
 
 SIZES = (16, 24, 32, 48, 64, 128, 256)
 
-# Accent blue on a dark slate rounded square, with a downward arrow (sorting).
 BG_TOP = (59, 142, 208)
 BG_BOTTOM = (31, 106, 165)
 ARROW = (255, 255, 255)
@@ -28,7 +27,6 @@ def _rounded_alpha(size: int, radius_ratio: float = 0.22) -> list[list[float]]:
     mask = [[0.0] * size for _ in range(size)]
     for y in range(size):
         for x in range(size):
-            # distance to the rounded-rect boundary
             dx = max(r - x, x - (size - 1 - r), 0.0)
             dy = max(r - y, y - (size - 1 - r), 0.0)
             dist = (dx * dx + dy * dy) ** 0.5
@@ -57,7 +55,6 @@ def _arrow_mask(size: int) -> list[list[float]]:
         for x in range(size):
             if abs(x - cx) <= half:
                 m[y][x] = 1.0
-    # baseline the arrow sits on
     for y in range(int(size * 0.78), int(size * 0.86)):
         for x in range(int(size * 0.22), int(size * 0.78)):
             m[y][x] = 1.0
@@ -91,7 +88,7 @@ def _png(size: int) -> bytes:
         return (struct.pack(">I", len(data)) + tag + data
                 + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF))
 
-    ihdr = struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)   # RGBA8
+    ihdr = struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)
     return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr)
             + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
 
@@ -103,7 +100,7 @@ def build_ico(path: str, sizes=SIZES) -> str:
     header_size = offset
     for size, png in images:
         out += struct.pack("<BBBBHHII",
-                           0 if size >= 256 else size,      # 0 == 256
+                           0 if size >= 256 else size,
                            0 if size >= 256 else size,
                            0, 0, 1, 32, len(png), offset)
         offset += len(png)

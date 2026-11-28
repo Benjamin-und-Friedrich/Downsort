@@ -25,7 +25,6 @@ from dataclasses import dataclass, field
 from . import engine
 from .util import human_size
 
-# job kinds pushed onto the queue
 JOB_PLAN = "plan"
 JOB_APPLY = "apply"
 JOB_UNDO = "undo"
@@ -59,7 +58,7 @@ class Snapshot:
     """Observed state of the download folder."""
 
     names: set = field(default_factory=set)
-    sizes: dict = field(default_factory=dict)      # name -> (size, mtime)
+    sizes: dict = field(default_factory=dict)
     seen_at: float = 0.0
 
     def take(self, folder: str) -> "Snapshot":
@@ -89,13 +88,12 @@ class Watcher:
         self._stop = threading.Event()
         self._wake = threading.Event()
         self._prev = Snapshot()
-        self._handled: set[str] = set()   # names already filed or dismissed
+        self._handled: set[str] = set()
         self._busy_until = 0.0
         self._thread: threading.Thread | None = None
         self._running_run = False
         self._cancel = False
 
-    # ---- lifecycle --------------------------------------------------------
     def start(self) -> None:
         if self._thread and self._thread.is_alive():
             return
@@ -127,7 +125,6 @@ class Watcher:
     def request_sort(self, trigger: str = "manual", auto: bool = False) -> None:
         self.q.put((JOB_APPLY, {"trigger": trigger, "auto": auto}))
 
-    # ---- helpers ----------------------------------------------------------
     def _is_settled(self, state: WatchState, snap: Snapshot, now_ts: float) -> bool:
         """True when nothing on disk has changed for `settle_s` seconds.
 
@@ -164,7 +161,6 @@ class Watcher:
                 return True
         return False
 
-    # ---- main loop --------------------------------------------------------
     def _run(self) -> None:
         last_change = time.time()
         last_interval = time.time()
@@ -195,12 +191,11 @@ class Watcher:
                     if now_ts - last_interval >= state.interval_min * 60:
                         last_interval = now_ts
                         self._do_run(state, trigger="interval", auto=True)
-            except Exception as exc:                     # never kill the thread
+            except Exception as exc:
                 self.q.put((JOB_ERROR, {"error": str(exc)}))
 
             self._prev = snap
 
-            # Fast while things change, idle-friendly when nothing happens.
             if not state.watch_enabled:
                 nap = 15.0
             elif quiet_for < state.settle_s:
@@ -210,7 +205,6 @@ class Watcher:
             self._wake.wait(nap)
             self._wake.clear()
 
-    # ---- one sort run -----------------------------------------------------
     def _do_run(self, state: WatchState, trigger: str, auto: bool) -> None:
         """Runs on the watcher thread: plan, then apply when allowed."""
         if self._running_run:
@@ -241,8 +235,6 @@ class Watcher:
                 "total": len(plan.moves), "bytes": plan.total_bytes_h,
             }))
 
-            # A preview-only request stops here: the GUI decides. Nothing is
-            # marked handled yet, so a later run can pick the files up.
             if auto and not state.auto_apply:
                 return
 
@@ -253,8 +245,6 @@ class Watcher:
                     (JOB_PROGRESS, {"phase": "apply", "done": i, "total": n})
                 ),
             )
-            # Remember what is now filed, so the watcher does not keep retrying.
-            # Failures stay unhandled and are retried on the next pass.
             for item in result.moved:
                 self._handled.add(item.name)
             self.q.put((JOB_APPLY, {

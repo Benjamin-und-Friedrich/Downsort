@@ -18,8 +18,7 @@ from __future__ import annotations
 import importlib.util
 import os
 
-LANGUAGES = ("de", "en")           # was Scrinium anbietet
-# Der Ordner mit den Sprachdateien - ein Unterordner dieses Pakets.
+LANGUAGES = ("de", "en")
 FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sprache")
 
 _aktuelle_sprache = "de"
@@ -31,20 +30,18 @@ def _lade(language: str) -> dict:
     global _texte
     path = os.path.join(FOLDER, f"{language}.py")
     if not os.path.isfile(path):
-        return _texte                    # nicht da: alte behalten
+        return _texte
     try:
         spec = importlib.util.spec_from_file_location(f"_scrinium_{language}", path)
         if spec is None or spec.loader is None:
             return _texte
         modul = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(modul)
-        # Wichtig: die Sprachdateien bieten ihre Texte unter "TEXTE" an.
-        # Das ist Anzeigetext, kein Bezeichner - und bleibt deshalb deutsch.
         texte = getattr(modul, "TEXTE", None)
         if isinstance(texte, dict):
             _texte = texte
     except Exception:
-        pass                                # kaputt: nicht crashen
+        pass
     return _texte
 
 
@@ -85,8 +82,6 @@ def sag(key: str, **platzhalter) -> str:
 
     text = _texte.get(key)
     if text is None:
-        # Vielleicht ist es in einer anderen Sprache da - dann zeigen wir
-        # wenigstens, was der Schluessel bedeutet.
         for sprache_ in LANGUAGES:
             _lade(sprache_)
             if key in _texte:

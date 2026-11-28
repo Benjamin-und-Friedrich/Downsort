@@ -4,8 +4,7 @@
 <meta charset="utf-8">
 <title>Einstellungen</title>
 <style>
-  /* Bewusst die gleichen Farben und Abstände wie window.html - das
-     Einstellungsfenster darf nicht wie ein anderes Programm wirken. */
+  
   :root {
     --bg: #141218;
     --surface: #1D1B20;
@@ -31,7 +30,6 @@
     overflow: hidden;
   }
 
-  /* --- Kopfzeile: nur Titel und Zurueck --- */
   .top {
     display: flex; align-items: center; gap: 16px;
     padding: 22px 30px 18px;
@@ -40,7 +38,6 @@
   }
   .top h1 { font-size: 30px; font-weight: 600; margin: 0; flex: 1; }
 
-  /* --- Inhalt: eine Spalte, breite Zeilen, viel Luft --- */
   .body {
     flex: 1 1 auto; min-height: 0; overflow-y: auto;
     padding: 26px 30px 40px;
@@ -61,7 +58,6 @@
   .row-label { flex: 1; min-width: 0; }
   .row-label b { font-weight: 600; display: block; }
 
-  /* --- Beschriftungen und Felder: nie kleiner als 17px --- */
   label { font-size: 15px; color: var(--on-dim); display: block; margin-bottom: 5px; }
   input[type=text], input[type=number], select {
     font-family: inherit; font-size: 17px; color: var(--on);
@@ -77,7 +73,6 @@
   }
   select { cursor: pointer; }
 
-  /* --- Knöpfe: rund, mindestens 50px hoch --- */
   button {
     font-family: inherit; font-size: 17px; font-weight: 600;
     color: var(--on); background: var(--surface-2);
@@ -94,13 +89,11 @@
   button.primary:hover { background: #EADDFF; }
   button.small { font-size: 15px; padding: 8px 18px; min-height: 44px; }
 
-  /* --- Pfadfeld: bricht um statt abzuschneiden --- */
   .pfad {
     display: flex; gap: 12px; align-items: stretch;
   }
   .pfad input { flex: 1; overflow-wrap: anywhere; }
 
-  /* --- Regelliste --- */
   .liste { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
   .eintrag {
     display: flex; align-items: center; gap: 14px;
@@ -115,7 +108,6 @@
   }
   .leer { color: var(--on-dim); font-size: 16px; padding: 10px 0; }
 
-  /* --- Werkzeugkacheln --- */
   .werkzeug {
     display: flex; align-items: center; gap: 16px;
     background: var(--surface); border: 2px solid var(--outline);
@@ -133,7 +125,6 @@
   }
   .werkzeug button { flex: 0 0 auto; }
 
-  /* --- Fusszeile --- */
   .fuss {
     flex: 0 0 auto; display: flex; gap: 14px; align-items: center;
     padding: 18px 30px; border-top: 1px solid var(--outline);
@@ -141,7 +132,6 @@
   }
   .meldung { flex: 1; font-size: 16px; color: var(--on-dim); min-width: 0; }
 
-  /* --- Meldung oben, damit sie beim Scrollen nicht weg ist --- */
   .banner {
     padding: 12px 30px; font-size: 16px;
     background: rgba(208, 188, 255, .14); color: var(--primary);
@@ -150,7 +140,6 @@
   }
   .banner.an { display: block; }
 
-  /* Kein heller grauer Scrollbalken */
   ::-webkit-scrollbar { width: 14px; }
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb {
@@ -251,10 +240,6 @@
 </div>
 
 <script>
-// Ein abgelehntes Promise ohne .catch() ist STUMM - genau deshalb sah
-// "es geht nichts" nach einem toten Knopf aus, obwohl Python eine
-// Ausnahme geworfen hatte (z.B. TypeError bei create_file_dialog).
-// Dieser Handler macht solche Fehler sichtbar statt sie zu verschlucken.
 window.addEventListener('unhandledrejection', function (ev) {
   var grund = ev.reason && (ev.reason.message || ev.reason) || 'unbekannt';
   console.error('Scrinium: Promise abgelehnt -', grund);
@@ -271,7 +256,7 @@ window.addEventListener('unhandledrejection', function (ev) {
       document.body.appendChild(box);
     }
     box.textContent = 'Fehler: ' + grund;
-  } catch (e) { /* die Konsole hat es schon */ }
+  } catch (e) {  }
 });
 
 var D = { sprache: 'de', t: {} };
@@ -297,7 +282,6 @@ function sagt(key, elementId) {
   setze(elementId, sag(key));
 }
 
-/* Jede Beschriftung an ihre Stelle. */
 function uebersetze() {
   document.documentElement.lang = D.sprache;
   sagt('einstellungen.titel', 'titel');
@@ -332,7 +316,6 @@ function meldung(text, art) {
   }
 }
 
-/* --- Regel hinzufuegen / entfernen --- */
 function zeichneRegeln(regeln) {
   var box = document.getElementById('regeln');
   box.innerHTML = '';
@@ -361,7 +344,6 @@ function zeichneRegeln(regeln) {
   });
 }
 
-/* --- Werkzeuge --- */
 function zeichneWerkzeuge(daten) {
   var box = document.getElementById('werkzeuge');
   box.innerHTML = '';
@@ -399,7 +381,6 @@ function werkzeugKachel(w, eigen) {
   return kachel;
 }
 
-/* --- Zielordner fuellen --- */
 function fuelleZiele(ordner) {
   var auswahl = document.getElementById('ziel');
   var alt = auswahl.value;
@@ -412,7 +393,6 @@ function fuelleZiele(ordner) {
   if (alt) { auswahl.value = alt; }
 }
 
-/* --- Alles laden und anzeigen --- */
 function laden() {
   return API.settings_read().then(function (d) {
     D = d;
@@ -432,7 +412,6 @@ function laden() {
   });
 }
 
-/* --- Knöpfe --- */
 function verdrahte() {
   document.getElementById('sprache').onchange = function () {
     API.settings_set_language(this.value).then(function () { return laden(); });
@@ -486,10 +465,6 @@ function verdrahte() {
   };
 }
 
-/* --- Start --- */
-
-/* pywebview haengt die API NICHT als globales `API` ein, sondern unter
-   window.pywebview.api. Ohne dieses Warten bleibt das Fenster leer. */
 function bereit() {
   return new Promise(function (resolve) {
     if (window.pywebview && window.pywebview.api) {

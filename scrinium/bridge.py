@@ -144,15 +144,10 @@ def choose_tool_folder() -> str:
     return (gewaehlt[0] if gewaehlt else '') or ''
 
 
-# ---------------------------------------------------------------------------
-# Einstellungen - was der Knopf "Einstellungen" im Fenster aufruft
-# ---------------------------------------------------------------------------
 def settings_lesen() -> dict:
     """Alles, was das Einstellungsfenster zum Anzeigen braucht."""
     e = Settings.laden()
 
-    # Alle Ordner, in die ein Werkzeug einsortieren kann. Die kommen aus
-    # dem Werkzeug - der Rahmen darf sie nicht selbst erfinden.
     ordner = set()
     mitgeliefert = []
     for w in core.find_tools():
@@ -214,7 +209,6 @@ def settings_texts(sprache: str) -> dict:
             if k.startswith("einstellungen.")}
 
 
-# --- Aenderungen -----------------------------------------------------------
 def settings_sprache_setzen(sprache: str) -> dict:
     e = Settings.laden()
     e.language = sprache if sprache in ("de", "en") else "de"
@@ -370,7 +364,6 @@ def open_settings() -> str:
 
     html = _settings_html()
     if not html:
-        # Kein stiller Ausstieg: so sieht man im Protokoll, was fehlt.
         print("Scrinium: settings.html nicht gefunden - "
               "Einstellungen nicht verfuegbar.")
         return ""
@@ -384,8 +377,6 @@ def open_settings() -> str:
             width=900, height=820, min_size=(700, 600),
             background_color="#141218")
     except Exception as e:
-        # Frueher stand hier ein blankes `return ""`. Damit sah ein
-        # Fehler wie ein toter Knopf aus.
         print(f"Scrinium: Einstellungen konnten nicht oeffnen ({e}).")
         return ""
     return "offen"

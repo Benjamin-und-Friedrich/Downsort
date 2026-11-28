@@ -39,33 +39,21 @@ def config_path() -> str:
     return os.path.join(config_dir(), CONFIG_NAME)
 
 
-# ---------------------------------------------------------------------------
-# Standardwerte
-# ---------------------------------------------------------------------------
 @dataclass
 class Settings:
     """Alles, was man einstellen kann."""
 
     language: str = "de"
 
-    # Tools: welche sind an? Key ist die Tool-id (z.B. "downloadsorter")
     tools_enabled: dict = field(default_factory=dict)
 
-    # Was der Downloadsorter braucht (darf er selbst fuehren)
     downloads_folder: str = ""
     downloads_interval: int = 30
     downloads_on_new_files: bool = True
     downloads_min_age: int = 30
 
-    # Eigene Sortierregeln. Zwei Formen, beide benutzt der Sortierer:
-    #   {"art": "endung", "wert": ".xyz", "ziel": "Dokumente"}
-    #   {"art": "muster", "wert": "rechnung*", "ziel": "Dokumente"}
-    # `ziel` ist ein Ordnername wie "Dokumente" - nie uebersetzt.
     sortier_regeln: list = field(default_factory=list)
 
-    # Werkzeuge, die der Nutzer selbst hinzugefuegt hat. Das sind Pfade
-    # auf Ordner mit einem __init__.py neben dem Programm - nicht auf
-    # Dateien im Internet.
     eigene_werkzeuge: list = field(default_factory=list)
 
     @classmethod
@@ -82,9 +70,6 @@ class Settings:
     def toggle_tool(self, wid: str, an: bool) -> None:
         self.tools_enabled[wid] = an
 
-    # -----------------------------------------------------------------
-    # eigene Regeln
-    # -----------------------------------------------------------------
     def regel_hinzufuegen(self, art: str, wert: str, ziel: str) -> dict | None:
         """Nimmt eine Regel auf. Gibt sie zurueck oder None bei Unsinn.
 
@@ -103,7 +88,6 @@ class Settings:
         if art == "endung" and not wert.startswith("."):
             wert = "." + wert
 
-        # Doppelte Regel nicht zweimal aufnehmen
         for r in self.sortier_regeln:
             if r.get("art") == art and r.get("wert") == wert:
                 return r
@@ -123,9 +107,6 @@ class Settings:
                                        and r.get("wert") == wert)]
         return len(self.sortier_regeln) != vorher
 
-    # -----------------------------------------------------------------
-    # eigene Werkzeuge
-    # -----------------------------------------------------------------
     def werkzeug_hinzufuegen(self, pfad: str) -> str:
         """Nimmt einen Werkzeugordner auf. Gibt eine Meldung zurueck.
 
@@ -137,8 +118,6 @@ class Settings:
         """
         pfad = str(pfad or "").strip()
         if not pfad:
-            # os.path.abspath("") liefert das Arbeitsverzeichnis - ein
-            # leerer Name wuerde also wie ein gueltiger Ordner aussehen.
             return "ORDNER FEHLT"
         pfad = os.path.abspath(pfad)
         if not os.path.isdir(pfad):
@@ -153,14 +132,11 @@ class Settings:
         except OSError:
             return "NICHT LESBAR"
 
-        # "starte?" matcht start und starte in einem Muster. Nur ein
-        # davon zu akzeptieren wuerde echte Werkzeuge abweisen.
         if not re.search(r"^\s*def\s+starte?\s*\(", quelle, re.M):
             return "KEIN WERKZEUG"
         if not re.search(r"^\s*NAME\s*=", quelle, re.M):
             return "KEIN WERKZEUG"
 
-        # Schon drin? Dann nichts doppelt eintragen.
         for eintrag in self.eigene_werkzeuge:
             if os.path.normcase(os.path.abspath(eintrag["pfad"])) == \
                os.path.normcase(pfad):
@@ -180,14 +156,11 @@ class Settings:
                                  != os.path.normcase(pfad)]
         return len(self.eigene_werkzeuge) != vorher
 
-    # -----------------------------------------------------------------
     def speichern(self) -> str:
         """Schreibt die Settings - aber nie halb."""
         data = asdict(self)
         text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
-        # Erst in eine Tempdatei, dann umbenennen. Sonst kann ein Stromausfall
-        # mitten im Schreiben die ganze config.json zerstoeren.
         ziel = config_path()
         fd, tmp = tempfile.mkstemp(prefix=".scrinium_", dir=os.path.dirname(ziel))
         try:
@@ -219,7 +192,6 @@ class Settings:
             if feld_name in data:
                 wert = data[feld_name]
                 aktuell = getattr(standard, feld_name)
-                # Typ pruefen: bool ist ein specialer int in Python
                 if isinstance(aktuell, bool):
                     if isinstance(wert, bool):
                         setattr(standard, feld_name, wert)
@@ -232,9 +204,6 @@ class Settings:
                     if isinstance(wert, dict):
                         setattr(standard, feld_name, wert)
                 elif isinstance(aktuell, list):
-                    # Ohne diesen Zweig wurden sortier_regeln und
-                    # eigene_werkzeuge beim Neuladen kommentarlos
-                    # verworfen.
                     if isinstance(wert, list):
                         setattr(standard, feld_name, wert)
                 elif isinstance(aktuell, str):
@@ -249,7 +218,6 @@ def _standard_downloads() -> str:
     Gefragt wird Windows, weil der Ordner bei OneDrive-CONTACTS woanders
     liegen kann als unter C:\\Users\\...\\Downloads.
     """
-    # 1) Windows fragen (funktioniert auch mit OneDrive-Umleitung)
     try:
         import winreg
 
@@ -263,12 +231,10 @@ def _standard_downloads() -> str:
     except Exception:
         pass
 
-    # 2) Der normale Weg
     kandidat = os.path.join(os.path.expanduser("~"), "Downloads")
     if os.path.isdir(kandidat):
         return kandidat.replace("\\", "/")
 
-    # 3) OneDrive
     for var in ("OneDrive", "OneDriveConsumer"):
         basis = os.environ.get(var)
         if basis:

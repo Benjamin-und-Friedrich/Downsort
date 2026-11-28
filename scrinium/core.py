@@ -32,15 +32,9 @@ import traceback
 from dataclasses import dataclass, field
 from typing import Any
 
-# Nur die drei Dateinamen, die ein Tool wirklich braucht.
-# Alles andere in der Tools-Liste wird ignoriert, damit man keine
-# .txt-Dateien oder __pycache__ als Tool sieht.
 ERFORDERLICH = ("__init__.py",)
 
 
-# ---------------------------------------------------------------------------
-# Wo liegen die Programmeile?
-# ---------------------------------------------------------------------------
 def base_dir() -> str:
     """Der Ordner, in dem Scrinium liegt.
 
@@ -49,7 +43,6 @@ def base_dir() -> str:
     """
     if getattr(sys, "frozen", False):
         return os.path.dirname(sys.executable)
-    # dev: .../Scrinium/scrinium/core.py  ->  .../Scrinium
     return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -80,24 +73,19 @@ def tools_dir() -> str:
         if os.path.isdir(pfad):
             return pfad
 
-    # Keiner da: den entwicklernahen anlegen, damit "Werkzeug
-    # hinzufuegen" ein Ziel hat.
     os.makedirs(kandidaten[-1], exist_ok=True)
     return kandidaten[-1]
 
 
-# ---------------------------------------------------------------------------
-# Ein Tool
-# ---------------------------------------------------------------------------
 @dataclass
 class Tool:
     """Ein geladenes Tool aus `tools/`."""
 
-    folder: str            # vollstaendiger Pfad zum Ordner
-    name: str              # der Name, den es selbst nennt
-    modul: Any = None      # das geladene Python-Modul
-    beta: bool = False     # True = noch nicht fertig
-    fehler: str = ""       # wenn beim Laden etwas kaputt ging
+    folder: str
+    name: str
+    modul: Any = None
+    beta: bool = False
+    fehler: str = ""
 
     @property
     def path(self) -> str:
@@ -117,7 +105,7 @@ class Tool:
             return False, self.fehler
         pruef = getattr(self.modul, "check", None)
         if not callable(pruef):
-            return True, ""                       # kein Test = alles gut
+            return True, ""
         try:
             result = pruef()
         except Exception:
@@ -143,7 +131,6 @@ class Tool:
         try:
             roh = starte()
         except Exception:
-            # Tool ist defekt - sag es, statt still zu scheitern
             self.fehler = traceback.format_exc(limit=2).strip().splitlines()[-1]
             return _ergebnis(f"'{self.name}' ist abgestuerzt: {self.fehler}",
                              fehler=True)
@@ -154,9 +141,6 @@ class Tool:
         return _normalisiere(roh)
 
 
-# ---------------------------------------------------------------------------
-# Ergebnisse standardisieren
-# ---------------------------------------------------------------------------
 def _ergebnis(text: str, actions=None, data=None, fehler: bool = False) -> dict:
     return {"text": text, "actions": list(actions or []),
             "data": dict(data or {}), "fehler": fehler}
@@ -177,11 +161,10 @@ def _normalisiere(roh: dict) -> dict:
     if not isinstance(actions, (list, tuple)):
         actions = []
 
-    # Jede Aktion: (Beschriftung, Kennung). Sonst nicht anzeigen.
     saubere_aktionen = []
     for a in actions:
         if isinstance(a, (str, bytes)):
-            continue                      # "Text" ist keine Aktion
+            continue
         try:
             beschriftung, kennung = a[0], a[1]
         except (TypeError, IndexError, KeyError):
@@ -194,9 +177,6 @@ def _normalisiere(roh: dict) -> dict:
                      bool(roh.get("fehler")))
 
 
-# ---------------------------------------------------------------------------
-# Tools finden und laden
-# ---------------------------------------------------------------------------
 def _lade(folder: str) -> Tool:
     """Laedt ein Tool aus einem Ordner."""
     init = os.path.join(folder, "__init__.py")
@@ -233,9 +213,6 @@ def find_tools(folder: str | None = None) -> list[Tool]:
     """
     gefunden = _finde_in(folder or tools_dir())
 
-    # Eigene Werkzeuge: Pfade aus den Settings. Ein Pfad, der nicht
-    # mehr existiert, wird stillschweigend uebersprungen - der Nutzer
-    # hat den Ordner vielleicht geloescht.
     from .settings import Settings
 
     try:
@@ -272,7 +249,7 @@ def _finde_in(basis: str) -> list[Tool]:
         if not os.path.isdir(path):
             continue
         if eintrag.startswith((".", "__")):
-            continue                       # __pycache__, .git usw.
+            continue
         if not os.path.isfile(os.path.join(path, ERFORDERLICH[0])):
             continue
         gefunden.append(_lade(path))
@@ -300,7 +277,6 @@ def tool_names() -> list[str]:
 
 
 if __name__ == "__main__":
-    # Kurztest: zeigt, was gefunden wurde
     print(f"Tools in {tools_dir()}:")
     for w in find_tools():
         state = "bereit" if w.check()[0] else f"blockiert: {w.check()[1]}"

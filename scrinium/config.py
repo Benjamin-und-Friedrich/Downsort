@@ -28,7 +28,6 @@ def cfg_path() -> str:
 
 def known_downloads_dir() -> str:
     """Ask Windows where Downloads really is (handles OneDrive redirection)."""
-    # 1) the registry location shell uses for {374DE290-...} = Downloads
     try:
         import winreg
 
@@ -39,11 +38,9 @@ def known_downloads_dir() -> str:
                 return norm_path(val)
     except Exception:
         pass
-    # 2) USERPROFILE\Downloads
     cand = os.path.join(os.path.expanduser("~"), "Downloads")
     if os.path.isdir(cand):
         return norm_path(cand)
-    # 3) OneDrive
     od = os.environ.get("OneDrive") or os.environ.get("OneDriveConsumer")
     if od:
         cand = os.path.join(od, "Downloads")
@@ -56,8 +53,8 @@ def default_config() -> dict:
     return {
         "version": CFG_VERSION,
         "dl": known_downloads_dir(),
-        "paths": {},                       # category key -> absolute target dir
-        "min_age_s": 30,                   # file must be this old to be moved
+        "paths": {},
+        "min_age_s": 30,
         "interval_min": 30,
         "watch_enabled": True,
         "interval_enabled": True,
@@ -100,7 +97,6 @@ def _migrate_v1(cfg: dict) -> dict:
     cfg.pop("iv", None)
     cfg.pop("new", None)
     cfg.pop("min", None)
-    # v1 `paths` keys are still category keys - they carry over unchanged
     cfg["version"] = CFG_VERSION
     return cfg
 
@@ -224,8 +220,6 @@ def target_dirs(cfg: dict, lang: str | None = None,
     out = {}
     for c in cat_mod.CATEGORIES:
         custom = (cfg.get("paths") or {}).get(c.key)
-        # folder_name() - never c.folder(lang): the language must not rename
-        # the physical folders.
         out[c.key] = (norm_path(custom) if custom
                       else os.path.join(dl, cat_mod.folder_name(c.key, lang)))
     return out
